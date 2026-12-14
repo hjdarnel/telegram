@@ -2,11 +2,8 @@
 import path from "path";
 import { loadImage } from "canvas";
 import { mkdir, writeFile } from "fs/promises";
-import { headers } from "next/headers";
 import { encoder, sendToPrinter } from "./printer";
 import { checkSWF } from "./sfw";
-
-const rateLimit = new Map<string | null, number>();
 
 function sanitize(text: string): string {
 	return text
@@ -104,30 +101,6 @@ async function notifyHomeAssistant(name: string, imageUrl?: string | null) {
 }
 
 export async function printTelegram(_prevState: any, data: FormData) {
-	const ip =
-		(await headers()).get("x-forwarded-for") ||
-		(await headers()).get("x-real-ip");
-
-	const lastRequest = rateLimit.get(ip);
-	console.log({
-		ip,
-		lastRequest,
-		lastRequestIso: lastRequest
-			? new Date(lastRequest).toLocaleString("en-US", {
-					timeZone: "America/Chicago",
-				})
-			: "N/A",
-		nowIso: new Date().toLocaleString("en-US", { timeZone: "America/Chicago" }),
-	});
-
-	if (lastRequest && Date.now() - lastRequest < 15000) {
-		console.log("Rate limited");
-		return {
-			body: "Rate limited",
-		};
-	}
-
-	rateLimit.set(ip, Date.now());
 	const message = sanitize(((data.get("message") || "") as string).slice(0, 10000));
 	const name = (data.get("name") || "").slice(0, 30) as string;
 	const imageData = data.get("image") as string | null;
